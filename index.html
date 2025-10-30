@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Budget Planner</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <style>
+    :root { --gap: 14px; --pad: 14px; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background:#fafafa; color:#222; }
+    header { padding: var(--pad); background:#fff; border-bottom:1px solid #eee; position: sticky; top:0; z-index: 1; }
+    main { padding: var(--pad); max-width: 960px; margin: auto; }
+    h2 { margin: 24px 0 8px; }
+    section { background:#fff; padding: var(--pad); border:1px solid #eee; border-radius:12px; margin-bottom: var(--gap); }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+    .row-3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--gap); }
+    label { display:block; font-weight:600; margin-bottom:6px; }
+    input[type="number"], input[type="date"], input[type="text"], select {
+      width: 100%; padding:10px; border:1px solid #ddd; border-radius:8px; background:#fff;
+    }
+    input[type="range"] { width: 100%; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding:10px; border-bottom:1px solid #eee; text-align:left; }
+    tfoot td { font-weight:700; }
+    .muted { color:#666; font-size: 12px; }
+    .btn { padding:8px 12px; border:1px solid #ddd; border-radius:8px; background:#fff; cursor:pointer; }
+    .btn.primary { background:#111; color:#fff; border-color:#111; }
+    .btn.danger { color:#b00020; border-color:#ffd3d8; background:#fff5f6; }
+    .stack { display:flex; gap:8px; flex-wrap:wrap; }
+    .right { text-align:right; }
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:#f3f4f6; font-size:12px; }
+    .grid-2 { display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <div>
+        <strong>Action</strong> &nbsp; <span class="muted">/ user-friendly budget planner</span>
+      </div>
+      <div class="right">
+        <label class="muted">Month Selector</label>
+        <input id="monthSelector" type="month"/>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Income & Benefit Anchor -->
+    <section>
+      <h2>Income</h2>
+      <div class="row">
+        <div>
+          <label>Rebecca's Pay</label>
+          <input id="rebeccaPay" type="number" min="0" step="0.01" placeholder="£0.00">
+        </div>
+        <div>
+          <label>Aidy's Pay</label>
+          <input id="aidyPay" type="number" min="0" step="0.01" placeholder="£0.00">
+        </div>
+      </div>
+
+      <h2 style="margin-top:20px">Benefit Anchor</h2>
+      <div class="row">
+        <div>
+          <label>Benefit Amount</label>
+          <input id="benefitAmount" type="number" min="0" step="0.01" value="173.20">
+        </div>
+        <div>
+          <label>Benefit Anchor Date</label>
+          <input id="benefitAnchor" type="date" value="2025-05-19">
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label>Benefit Date This Cycle</label>
+          <input id="benefitDateThisCycle" type="text" readonly>
+          <div class="muted">Derived from: first (Anchor + 28·n) strictly between cycle start and end.</div>
+        </div>
+        <div>
+          <label>Benefit Amount This Cycle</label>
+          <input id="benefitAmountThisCycle" type="text" readonly>
+          <div class="muted">£173.20 if a benefit date lands in this cycle, else £0.00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fixed Allocations -->
+    <section>
+      <h2>Fixed Allocations</h2>
+      <div class="stack" style="margin-bottom:10px">
+        <input id="allocName" type="text" placeholder="Name (e.g., Groceries)">
+        <input id="allocAmt" type="number" min="0" step="0.01" placeholder="Amount (£)">
+        <button class="btn" id="addAlloc">Add</button>
+      </div>
+      <table id="allocTable">
+        <thead><tr><th>Allocation</th><th class="right">Amount</th><th></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td>Total</td><td class="right" id="allocTotal">£0.00</td><td></td></tr></tfoot>
+      </table>
+      <div class="muted">Tip: amounts are editable inline; you can delete any row.</div>
+    </section>
+
+    <!-- Flexible Allocations -->
+    <section>
+      <h2>Flexible Allocations</h2>
+      <div class="row">
+        <div>
+          <div class="grid-2">
+            <label>Family Spending</label><span class="pill" id="flexFamilyOut">£0</span>
+          </div>
+          <input id="flexFamily" type="range" min="0" max="1000" step="10" value="0">
+        </div>
+        <div>
+          <div class="grid-2">
+            <label>Rebecca Spending</label><span class="pill" id="flexRebeccaOut">£0</span>
+          </div>
+          <input id="flexRebecca" type="range" min="0" max="1000" step="10" value="0">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div>
+          <div class="grid-2">
+            <label>Aidy Spending</label><span class="pill" id="flexAidyOut">£0</span>
+          </div>
+          <input id="flexAidy" type="range" min="0" max="1000" step="10" value="0">
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions -->
+    <section>
+      <h2>Actions</h2>
+      <div class="row">
+        <div>
+          <h3>Rebecca's Actions</h3>
+          <table id="actionsRebecca"><thead><tr><th>Action</th><th>Date</th><th class="right">Amount</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div>
+          <h3>Aidy's Actions</h3>
+          <table id="actionsAidy"><thead><tr><th>Action</th><th>Date</th><th class="right">Amount</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="muted" style="margin-top:8px">These are computed from your inputs, allocations, bills, and benefit schedule. Extend <code>computeActions()</code> to reflect your exact transfer plan.</div>
+    </section>
+
+    <!-- Control: Bills -->
+    <section>
+      <h2>Control</h2>
+      <h3>Bills</h3>
+      <div class="stack" style="margin-bottom:10px">
+        <input id="billDay" type="number" min="1" max="31" placeholder="Day (1–31)">
+        <input id="billName" type="text" placeholder="Name">
+        <input id="billAmt" type="number" min="0" step="0.01" placeholder="Amount (£)">
+        <input id="billOwner" type="text" placeholder="Owner (Rebecca/Aidy)">
+        <button class="btn" id="addBill">Add</button>
+      </div>
+      <table id="billsTable">
+        <thead><tr><th>Day</th><th>Bill</th><th class="right">Amount</th><th>Owner</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="muted">Shown in date order for the selected month. Amounts are editable inline; remove or add freely.</div>
+    </section>
+
+    <!-- Save/Reset -->
+    <section class="row">
+      <button class="btn" id="saveBtn">Save</button>
+      <button class="btn danger" id="resetBtn">Reset</button>
+    </section>
+  </main>
+
+  <script>
+    // ---------- Utilities ----------
+    const £ = n => "£" + (Number(n||0)).toFixed(2);
+    const byId = id => document.getElementById(id);
+    const clamp = (v,min,max) => Math.min(Math.max(v,min),max);
+    const fmtDate = d => d ? new Date(d).toLocaleDateString(undefined,{year:'numeric',month:'2-digit',day:'2-digit'}) : "";
+
+    function startOfMonth(y, m) { return new Date(y, m, 1); }
+    function startOfNextMonth(y, m) { return new Date(y, m+1, 1); }
+
+    // Benefit sequence: anchor + 28*n (n=0..51)
+    function benefitDates(anchorDate) {
+      const a = new Date(anchorDate);
+      const arr = [];
+      for (let n=0;n<52;n++) {
+        const d = new Date(a);
+        d.setDate(d.getDate() + 28*n);
+        arr.push(d);
+      }
+      return arr;
+    }
+
+    // Implement your FILTER/INDEX: first benefit date > cycleStart && < cycleEnd
+    function benefitDateInCycle(anchorDate, cycleStart, cycleEnd) {
+      if (!anchorDate) return null;
+      const dates = benefitDates(anchorDate);
+      for (const d of dates) {
+        if (d > cycleStart && d < cycleEnd) return d;
+      }
+      return null;
+    }
+
+    function benefitAmountThisCycle(amount, anchorDate, cycleStart, cycleEnd) {
+      const d = benefitDateInCycle(anchorDate, cycleStart, cycleEnd);
+      return d ? Number(amount||0) : 0;
+    }
+
+    // ---------- State ----------
+    const state = {
+      month: null, // "YYYY-MM"
+      rebeccaPay: 0,
+      aidyPay: 0,
+      benefitAmount: 173.20,
+      benefitAnchor: "2025-05-19",
+      allocations: [
+        { name: "Groceries (Monzo Pot)", amount: 600.00 },
+        { name: "Barclaycard Repayment Fund", amount: 270.00 },
+        { name: "Rebecca's Emergency Fund", amount: 150.00 },
+        { name: "Aidy's Emergency Fund", amount: 100.00 },
+        { name: "Rebecca's S&S ISA", amount: 100.00 },
+        { name: "Aidy's S&S ISA", amount: 100.00 }
+      ],
+      flex: { family: 0, rebecca: 0, aidy: 0 },
+      bills: [
+        { day:28, name:"Council Tax", amount:128.00, owner:"Aidy" },
+        { day:28, name:"Octopus Energy", amount:125.00, owner:"Aidy" },
+        { day:28, name:"Severn Trent Water", amount:31.17, owner:"Aidy" },
+        { day:28, name:"Broadband", amount:19.00, owner:"Aidy" },
+        { day:28, name:"NHS Business Services", amount:11.45, owner:"Aidy" },
+        { day:28, name:"Charity (WWF UK)", amount:3.00, owner:"Rebecca" },
+        { day:28, name:"Kindle Unlimited", amount:9.49, owner:"Aidy" },
+        { day:1, name:"Gym", amount:32.95, owner:"Aidy" },
+        { day:4, name:"Home and Contents Insurance", amount:6.66, owner:"Aidy" },
+        { day:6, name:"Pet insurance", amount:18.18, owner:"Rebecca" },
+        { day:8, name:"Apple iCloud", amount:8.99, owner:"Rebecca" },
+        { day:9, name:"Car Insurance", amount:17.89, owner:"Aidy" },
+        { day:10, name:"Phone (Device Payment)", amount:22.00, owner:"Rebecca" },
+        { day:10, name:"Platinum Barclaycard Min Payment", amount:55.00, owner:"Aidy" },
+        { day:12, name:"Spotify", amount:19.99, owner:"Rebecca" },
+        { day:10, name:"Phone (H3G)", amount:14.89, owner:"Rebecca" },
+        { day:15, name:"NHS Business Services", amount:11.45, owner:"Rebecca" },
+        { day:18, name:"Netflix", amount:12.99, owner:"Aidy" },
+        { day:18, name:"Lebara (SIM Only)", amount:1.00, owner:"Aidy" },
+        { day:20, name:"Epson", amount:2.99, owner:"Rebecca" },
+        { day:20, name:"Mortgage", amount:572.76, owner:"Aidy" },
+        { day:20, name:"Aviva Life Insurance (1)", amount:27.70, owner:"Aidy" },
+        { day:20, name:"Aviva Life Insurance (2)", amount:7.14, owner:"Aidy" },
+        { day:20, name:"Amazon Prime", amount:8.99, owner:"Rebecca" },
+        { day:27, name:"Yoto", amount:3.99, owner:"Rebecca" }
+      ]
+    };
+
+    // ---------- Persistence ----------
+    const KEY = "budgetPlannerState.v1";
+    function load() {
+      const s = localStorage.getItem(KEY);
+      if (!s) return;
+      try { Object.assign(state, JSON.parse(s)); } catch {}
+    }
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    // ---------- Rendering ----------
+    const monthSelector = byId("monthSelector");
+    const rebeccaPay = byId("rebeccaPay");
+    const aidyPay = byId("aidyPay");
+    const benefitAmount = byId("benefitAmount");
+    const benefitAnchor = byId("benefitAnchor");
+    const benefitDateThisCycle = byId("benefitDateThisCycle");
+    const benefitAmountThisCycleEl = byId("benefitAmountThisCycle");
+
+    const allocTableBody = document.querySelector("#allocTable tbody");
+    const allocTotal = byId("allocTotal");
+    const allocName = byId("allocName");
+    const allocAmt = byId("allocAmt");
+    const addAlloc = byId("addAlloc");
+
+    const flexFamily = byId("flexFamily");
+    const flexRebecca = byId("flexRebecca");
+    const flexAidy = byId("flexAidy");
+    const flexFamilyOut = byId("flexFamilyOut");
+    const flexRebeccaOut = byId("flexRebeccaOut");
+    const flexAidyOut = byId("flexAidyOut");
+
+    const billsTableBody = document.querySelector("#billsTable tbody");
+    const billDay = byId("billDay");
+    const billName = byId("billName");
+    const billAmt = byId("billAmt");
+    const billOwner = byId("billOwner");
+    const addBill = byId("addBill");
+
+    const actionsRebecca = byId("actionsRebecca").querySelector("tbody");
+    const actionsAidy = byId("actionsAidy").querySelector("tbody");
+
+    function setMonthInputDefault() {
+      const now = new Date();
+      const ym = state.month || `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      monthSelector.value = ym;
+      state.month = ym;
+    }
+
+    function renderAllocations() {
+      allocTableBody.innerHTML = "";
+      let total = 0;
+      state.allocations.forEach((row, idx) => {
+        total += Number(row.amount||0);
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        const amt = document.createElement("td");
+        const del = document.createElement("td");
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text"; nameInput.value = row.name;
+        nameInput.oninput = (e)=>{ row.name = e.target.value; save(); };
+
+        const amtInput = document.createElement("input");
+        amtInput.type = "number"; amtInput.min="0"; amtInput.step="0.01"; amtInput.value = row.amount;
+        amtInput.style.textAlign="right";
+        amtInput.oninput = (e)=>{ row.amount = parseFloat(e.target.value||"0"); save(); renderAllocations(); renderAll(); };
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn danger"; delBtn.textContent = "Delete";
+        delBtn.onclick = ()=>{ state.allocations.splice(idx,1); save(); renderAllocations(); renderAll(); };
+
+        name.appendChild(nameInput);
+        amt.appendChild(amtInput); amt.className="right";
+        del.appendChild(delBtn);
+
+        tr.appendChild(name); tr.appendChild(amt); tr.appendChild(del);
+        allocTableBody.appendChild(tr);
+      });
+      allocTotal.textContent = £(total);
+    }
+
+    function renderBills() {
+      billsTableBody.innerHTML = "";
+      const [y,m] = state.month.split("-").map(Number);
+      const rows = [...state.bills].sort((a,b)=>a.day-b.day);
+      rows.forEach((b, idx) => {
+        const tr = document.createElement("tr");
+        const tdDay = document.createElement("td");
+        const tdName = document.createElement("td");
+        const tdAmt = document.createElement("td");
+        const tdOwner = document.createElement("td");
+        const tdDel = document.createElement("td");
+
+        const dayInput = document.createElement("input");
+        dayInput.type="number"; dayInput.min="1"; dayInput.max="31"; dayInput.value=b.day;
+        dayInput.oninput=(e)=>{ b.day = clamp(parseInt(e.target.value||"1"),1,31); save(); renderBills(); renderAll(); };
+
+        const nameInput = document.createElement("input");
+        nameInput.type="text"; nameInput.value=b.name;
+        nameInput.oninput=(e)=>{ b.name = e.target.value; save(); };
+
+        const amtInput = document.createElement("input");
+        amtInput.type="number"; amtInput.min="0"; amtInput.step="0.01"; amtInput.value=b.amount;
+        amtInput.style.textAlign="right";
+        amtInput.oninput=(e)=>{ b.amount = parseFloat(e.target.value||"0"); save(); renderAll(); };
+
+        const ownerInput = document.createElement("input");
+        ownerInput.type="text"; ownerInput.value=b.owner;
+        ownerInput.oninput=(e)=>{ b.owner = e.target.value; save(); };
+
+        const delBtn = document.createElement("button");
+        delBtn.className="btn danger"; delBtn.textContent="Delete";
+        delBtn.onclick=()=>{ const i = state.bills.indexOf(b); state.bills.splice(i,1); save(); renderBills(); renderAll(); };
+
+        tdDay.appendChild(dayInput);
+        tdName.appendChild(nameInput);
+        tdAmt.appendChild(amtInput); tdAmt.className="right";
+        tdOwner.appendChild(ownerInput);
+        tdDel.appendChild(delBtn);
+
+        tr.appendChild(tdDay); tr.appendChild(tdName); tr.appendChild(tdAmt); tr.appendChild(tdOwner); tr.appendChild(tdDel);
+        billsTableBody.appendChild(tr);
+      });
+    }
+
+    function renderFlexible() {
+      flexFamily.value = state.flex.family;
+      flexRebecca.value = state.flex.rebecca;
+      flexAidy.value = state.flex.aidy;
+      flexFamilyOut.textContent = £(state.flex.family);
+      flexRebeccaOut.textContent = £(state.flex.rebecca);
+      flexAidyOut.textContent = £(state.flex.aidy);
+    }
+
+    function computeActions(cycleStart, cycleEnd, benefitDate, benefitAmt) {
+      // Placeholder examples based on your sample output.
+      // Extend this to encode your exact transfer rules.
+      const dateStr = fmtDate(cycleStart); // use cycle end/start as needed
+      const dateEndStr = fmtDate(new Date(cycleStart.getFullYear(), cycleStart.getMonth(), 31));
+      const bStr = fmtDate(benefitDate);
+
+      const rebecca = [
+        { action: "Transfer to Rebecca's Monzo (Spending)", date: dateEndStr, amount: 316.00 },
+        { action: "Transfer to Rebecca's Emergency Fund",     date: dateEndStr, amount: 150.00 },
+        { action: "Transfer to Rebecca's S&S ISA",            date: dateEndStr, amount: 100.00 },
+        { action: "Transfer to Aidy's Santander",             date: dateEndStr, amount: 941.85 },
+      ];
+
+      const aidy = [
+        ...(benefitAmt>0 ? [{ action: "Transfer To Aidy's Santander", date: bStr, amount: benefitAmt }] : []),
+        { action: "Transfer to Monzo Account", date: dateEndStr, amount: 593.43 },
+        { action: "Monzo Split: Aidy Spending", date: dateEndStr, amount: 112.86 },
+        { action: "Monzo Split: Monzo Joint Account", date: dateEndStr, amount: 480.57 },
+        { action: "Monzo Joint Split: Family Spending", date: dateEndStr, amount: 180.57 },
+        { action: "Monzo Joint Split: Groceries", date: dateEndStr, amount: 300.00 }
+      ];
+      return { rebecca, aidy };
+    }
+
+    function renderActions() {
+      actionsRebecca.innerHTML = "";
+      actionsAidy.innerHTML = "";
+
+      const [y,m] = state.month.split("-").map(Number);
+      const cycleStart = startOfMonth(y, m-1);
+      const cycleEnd = startOfNextMonth(y, m-1);
+      const bDate = benefitDateInCycle(state.benefitAnchor, cycleStart, cycleEnd);
+      const bAmt = benefitAmountThisCycle(state.benefitAmount, state.benefitAnchor, cycleStart, cycleEnd);
+
+      const { rebecca, aidy } = computeActions(cycleStart, cycleEnd, bDate, bAmt);
+
+      for (const r of rebecca) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.action}</td><td>${r.date||""}</td><td class="right">${£(r.amount)}</td>`;
+        actionsRebecca.appendChild(tr);
+      }
+      for (const a of aidy) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${a.action}</td><td>${a.date||""}</td><td class="right">${£(a.amount)}</td>`;
+        actionsAidy.appendChild(tr);
+      }
+    }
+
+    function renderBenefit() {
+      const [y,m] = state.month.split("-").map(Number);
+      const cycleStart = startOfMonth(y, m-1);
+      const cycleEnd = startOfNextMonth(y, m-1);
+
+      const d = benefitDateInCycle(state.benefitAnchor, cycleStart, cycleEnd);
+      const amt = benefitAmountThisCycle(state.benefitAmount, state.benefitAnchor, cycleStart, cycleEnd);
+      benefitDateThisCycle.value = d ? fmtDate(d) : "";
+      benefitAmountThisCycleEl.value = £(amt);
+    }
+
+    function renderAll() {
+      renderBenefit();
+      renderActions();
+    }
+
+    // ---------- Events ----------
+    function wire() {
+      setMonthInputDefault();
+      rebeccaPay.value = state.rebeccaPay;
+      aidyPay.value = state.aidyPay;
+      benefitAmount.value = state.benefitAmount;
+      benefitAnchor.value = state.benefitAnchor;
+
+      monthSelector.oninput = (e)=>{ state.month = e.target.value; save(); renderAll(); renderBills(); };
+      rebeccaPay.oninput = (e)=>{ state.rebeccaPay = parseFloat(e.target.value||"0"); save(); };
+      aidyPay.oninput = (e)=>{ state.aidyPay = parseFloat(e.target.value||"0"); save(); };
+      benefitAmount.oninput = (e)=>{ state.benefitAmount = parseFloat(e.target.value||"0"); save(); renderAll(); };
+      benefitAnchor.oninput = (e)=>{ state.benefitAnchor = e.target.value; save(); renderAll(); };
+
+      addAlloc.onclick = ()=>{
+        const name = (allocName.value||"").trim();
+        const amt = parseFloat(allocAmt.value||"0");
+        if (!name) return;
+        state.allocations.push({ name, amount: amt });
+        allocName.value=""; allocAmt.value="";
+        save(); renderAllocations(); renderAll();
+      };
+
+      addBill.onclick = ()=>{
+        const day = clamp(parseInt(billDay.value||"0"),1,31);
+        const name = (billName.value||"").trim();
+        const amt = parseFloat(billAmt.value||"0");
+        const owner = (billOwner.value||"").trim() || "Aidy";
+        if (!name) return;
+        state.bills.push({ day, name, amount: amt, owner });
+        billDay.value=""; billName.value=""; billAmt.value=""; billOwner.value="";
+        save(); renderBills(); renderAll();
+      };
+
+      flexFamily.oninput = (e)=>{ state.flex.family = parseFloat(e.target.value); save(); renderFlexible(); renderAll(); };
+      flexRebecca.oninput = (e)=>{ state.flex.rebecca = parseFloat(e.target.value); save(); renderFlexible(); renderAll(); };
+      flexAidy.oninput = (e)=>{ state.flex.aidy = parseFloat(e.target.value); save(); renderFlexible(); renderAll(); };
+
+      byId("saveBtn").onclick = ()=>{ save(); alert("Saved"); };
+      byId("resetBtn").onclick = ()=>{
+        localStorage.removeItem(KEY);
+        location.reload();
+      };
+    }
+
+    // ---------- Boot ----------
+    load();
+    wire();
+    renderAllocations();
+    renderFlexible();
+    renderBills();
+    renderAll();
+  </script>
+</body>
+</html>
